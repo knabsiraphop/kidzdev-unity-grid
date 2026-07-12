@@ -29,10 +29,6 @@ namespace KidzDev.Unity.Grid.Demo
         private GameObject _hoverMarker;
         private GameObject _startMarker;
 
-        internal Grid<bool> DebugGrid => _grid;
-        internal IReadOnlyList<GridCoord> DebugPreviewPath => _previewPath;
-        internal GridCoord? DebugHoveredCell => _hoveredCell;
-
         private void Awake()
         {
             _grid = new Grid<bool>(_width, _height);
@@ -113,7 +109,7 @@ namespace KidzDev.Unity.Grid.Demo
             RefreshPathPreview();
         }
 
-        internal bool IsExactFootprint(GridCoord origin)
+        private bool IsFootprintFullyOccupied(GridCoord origin)
         {
             foreach (var c in _footprint.GetCells(origin))
             {
@@ -124,14 +120,14 @@ namespace KidzDev.Unity.Grid.Demo
             return true;
         }
 
-        internal void TogglePlacement(GridCoord cell)
+        private void TogglePlacement(GridCoord cell)
         {
             if (_grid.CanPlace(cell, _footprint, isFree: occupied => !occupied))
             {
                 _grid.Place(cell, _footprint, _ => true);
                 SpawnBuildingCubes(cell);
             }
-            else if (IsExactFootprint(cell))
+            else if (IsFootprintFullyOccupied(cell))
             {
                 _grid.Remove(cell, _footprint, false);
                 RemoveBuildingCubes(cell);
@@ -171,7 +167,7 @@ namespace KidzDev.Unity.Grid.Demo
                 _hoverMarker.transform.position = _layout.CellCenterToWorld(_hoveredCell.Value) + Vector3.up * 0.05f;
         }
 
-        internal void RefreshPathPreview()
+        private void RefreshPathPreview()
         {
             foreach (var marker in _pathMarkers)
                 Object.Destroy(marker);
