@@ -1,0 +1,17 @@
+{
+  "name": "com.kidzdev.unity.grid",
+  "version": "0.1.0",
+  "displayName": "KidzDev Unity Grid",
+  "description": "2D/3D grid system: pure-C# per-cell data storage, A* pathfinding, multi-cell footprint placement, and nearest-available-cell search, plus a thin Unity layer for world/cell conversion and mouse/touch picking. Not a Tilemap replacement — an optional adapter aligns it to an existing UnityEngine.Grid when one is used for rendering. Zero external dependencies.",
+  "unity": "6000.0",
+  "author": {
+    "name": "KidzDev"
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "Click-to-place footprints on a grid, preview an A* path between two cells, and see the occupancy/path overlay drawn live.",
+      "path": "Samples~/Demo"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+# KidzDev Unity Grid
+
+A 2D/3D grid system for gameplay state: per-cell data storage, A* pathfinding, multi-cell footprint
+placement, and nearest-available-cell search — plus a thin Unity layer for world/cell conversion and
+mouse/touch picking. Zero external dependencies.
+
+```
+"com.kidzdev.unity.grid": "https://github.com/knabsiraphop/kidzdev-unity-grid.git#v0.1.0"
+```
+
+## This isn't a Tilemap replacement
+
+Unity's `Grid`/`GridLayout`/Tilemap already do coordinate math and tile rendering/painting for free. This
+package doesn't try to replace that — it has no renderer and no tile assets. What it adds is what Tilemap
+doesn't have: a generic per-cell **data** store, a pathfinder, multi-cell **occupancy** tracking, and a
+nearest-available-cell search. **Tilemap paints tiles; `grid` stores and queries gameplay state per cell.**
+
+If you already render your level with Tilemap, `UnityGridAdapter` aligns this package's cell coordinates to
+your existing `UnityEngine.Grid` — you don't have to duplicate cell-size/origin configuration.
+
+## Usage
+
+### Store per-cell data
+
+```csharp
+var grid = new Grid<TileData>(width: 20, height: 20);
+grid[new GridCoord(3, 4)] = new TileData { Terrain = Terrain.Grass };
+
+if (grid.TryGet(new GridCoord(3, 4), layer: 0, out var cell))
+{
+    // ...
+}
+```
+
+### Pathfind
+
+```csharp
+IReadOnlyList<GridCoord> path = GridPathfinder.FindPath(
+    grid,
+    start: new GridCoord(0, 0),
+    goal: new GridCoord(10, 10),
+    isWalkable: cell => cell.Terrain != Terrain.Water,
+    cost: cell => cell.Terrain == Terrain.Mud ? 2f : 1f,
+    neighborMode: NeighborMode.Eight);
+
+// path is empty (not null) if start == goal, or if goal is unreachable
+```
+
+### Place multi-cell objects
+
+```csharp
+var footprint = Footprint.Rect(width: 2, height: 3); // a 2x3 building
+
+if (grid.CanPlace(origin, footprint, isFree: cell => cell.Occupant == null))
+{
+    grid.Place(origin, footprint, cellFactory: cell => cell with { Occupant = building });
+}
+```
+
+### Find the nearest free cell
+
+```csharp
+GridCoord? nearest = grid.FindNearestAvailable(
+    origin: playerCoord,
+    isAvailable: cell => cell.Occupant == null,
+    maxRadius: 8);
+```
+
+### Convert world position to a cell, and back
+
+```csharp
+var layout = new GridLayout3D { CellSize = new Vector2(1f, 1f), Origin = Vector3.zero };
+GridCoord cell = layout.WorldToCell(transform.position);
+Vector3 worldCenter = layout.CellCenterToWorld(cell);
+```
+
+### Pick a cell with the mouse (no `Physics` dependency)
+
+```csharp
+var raycaster = new GridRaycaster(layout);
+if (raycaster.TryGetCell(Camera.main.ScreenPointToRay(Input.mousePosition), out var cell))
+{
+    // ...
+}
+```
+
+### Align to an existing Tilemap grid
+
+```csharp
+[SerializeField] private UnityEngine.GridLayout _unityGridLayout; // your scene's Grid/Tilemap parent
+IGridLayout layout = new UnityGridAdapter(_unityGridLayout);
+```
+
+## Which layout do I use?
+
+| | `GridLayout2D` | `GridLayout3D` | `UnityGridAdapter` |
+|---|---|---|---|
+| Plane | XY | XZ | whatever the wrapped `GridLayout` uses |
+| Needs a scene object? | no | no | yes — wraps an existing `UnityEngine.GridLayout`/`Grid` |
+| Use when | 2D game, custom rendering | 3D ground-plane placement (builders, tactics) | you already render with Tilemap and want cells to line up with it |
+
+## API
+
+- `GridCoord` — `X`, `Y`, arithmetic operators, `Neighbors4()`/`Neighbors8()`, `ManhattanDistance`/`ChebyshevDistance`.
+- `Grid<TCell>` — indexer (`this[GridCoord, layer]`), `TryGet`, `InBounds`, `Enumerate`, `CanPlace`/`Place`/`Remove`,
+  `FindNearestAvailable`.
+- `Footprint` — `Footprint.Single()`, `Footprint.Rect(w, h)`, `Footprint.FromOffsets(...)`, `GetCells(origin)`.
+- `SpiralSearch.Cells(origin, maxRadius)` — standalone ring-walk coordinate generator.
+- `GridPathfinder.FindPath(grid, start, goal, isWalkable, cost, neighborMode)` — synchronous A*.
+- `IGridLayout` — `WorldToCell`, `CellToWorld`, `CellCenterToWorld`.
+- `GridLayout2D` / `GridLayout3D` — plain `IGridLayout` implementations, `CellSize` + `Origin`.
+- `UnityGridAdapter` — `IGridLayout` wrapping a `UnityEngine.GridLayout`.
+- `GridRaycaster` — `TryGetCell(Ray, out GridCoord)`.
+- `GridGizmoDrawer` — `MonoBehaviour`, editor-only gizmo visualization.
+
+## Authorship
+
+Built with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding agent: the design, direction, and review are human ([@knabsiraphop](https://github.com/knabsiraphop)); most of the implementation code was written by Claude under that direction. All code is original — nothing copied from or bundled with third-party sources.
+
+## License
+
+MIT — see `LICENSE.md`.
