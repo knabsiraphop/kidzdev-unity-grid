@@ -98,6 +98,31 @@ namespace KidzDev.Unity.Grid.Tests.Editor
         }
 
         [Test]
+        public void FindPath_LayerParameter_SearchesTheSpecifiedLayerNotLayerZero()
+        {
+            var grid = new Grid<bool>(3, 3, layers: 2);
+            grid[new GridCoord(1, 0), 0] = true; // blocks layer 0 only
+            grid[new GridCoord(1, 1), 1] = true; // blocks layer 1 only
+
+            var start = new GridCoord(0, 1);
+            var goal = new GridCoord(2, 1);
+            bool IsWalkable(bool occupied) => !occupied;
+
+            var layer0Path = GridPathfinder.FindPath(grid, start, goal, IsWalkable, UniformCostBool, layer: 0);
+            var layer1Path = GridPathfinder.FindPath(grid, start, goal, IsWalkable, UniformCostBool, layer: 1);
+
+            // Layer 0's obstacle is at (1,0), off the straight row — doesn't force a detour there.
+            Assert.AreEqual(3, layer0Path.Count);
+            CollectionAssert.Contains(layer0Path, new GridCoord(1, 1));
+
+            // Layer 1's obstacle sits directly on the straight row — forces a detour on layer 1 specifically.
+            Assert.AreEqual(5, layer1Path.Count);
+            CollectionAssert.DoesNotContain(layer1Path, new GridCoord(1, 1));
+        }
+
+        private static float UniformCostBool(bool occupied) => 1f;
+
+        [Test]
         public void FindPath_EightNeighborMode_FindsShorterDiagonalPath()
         {
             var grid = new Grid<bool>(5, 5);

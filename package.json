@@ -12,6 +12,21 @@
       "displayName": "Demo",
       "description": "Combines both core use cases: left-click to place/remove 2x1 buildings, right-click to send a unit there via A* (Tab toggles 4-way/8-way movement) — routing around whatever you've built, with a FindNearestAvailable fallback when the target cell is occupied.",
       "path": "Samples~/Demo"
+    },
+    {
+      "displayName": "Tilemap Integration",
+      "description": "Uses UnityGridAdapter to align this package's Grid<bool> occupancy data with a real Unity Tilemap: clicking a tile paints the Tilemap AND writes to the data grid at the exact same cell, with no separate coordinate math.",
+      "path": "Samples~/TilemapIntegration"
+    },
+    {
+      "displayName": "Cost-Weighted Terrain",
+      "description": "Grid<TerrainType> with Grass/Mud/Water tiles of different movement cost. Left-click cycles a tile's terrain, right-click sends a unit there — the A* path visibly bends around expensive terrain even though nothing is blocked.",
+      "path": "Samples~/CostWeightedTerrain"
+    },
+    {
+      "displayName": "Layered Grid",
+      "description": "A single Grid<bool> with two independent layers: a cosmetic floor (never blocks) and building occupancy (what GridPathfinder's layer parameter targets). Tab switches which layer left-click paints.",
+      "path": "Samples~/LayeredGrid"
     }
   ]
 }

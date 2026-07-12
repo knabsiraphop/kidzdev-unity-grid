@@ -119,19 +119,28 @@ IGridLayout layout = new UnityGridAdapter(_unityGridLayout);
   `FindNearestAvailable`.
 - `Footprint` — `Footprint.Single()`, `Footprint.Rect(w, h)`, `Footprint.FromOffsets(...)`, `GetCells(origin)`.
 - `SpiralSearch.Cells(origin, maxRadius)` — standalone ring-walk coordinate generator.
-- `GridPathfinder.FindPath(grid, start, goal, isWalkable, cost, neighborMode)` — synchronous A*.
+- `GridPathfinder.FindPath(grid, start, goal, isWalkable, cost, neighborMode, layer)` — synchronous A* (searches layer 0 by default; pass `layer` to path a non-zero layer, e.g. a building-occupancy layer separate from a cosmetic floor layer).
 - `IGridLayout` — `WorldToCell`, `CellToWorld`, `CellCenterToWorld`.
 - `GridLayout2D` / `GridLayout3D` — plain `IGridLayout` implementations, `CellSize` + `Origin`.
 - `UnityGridAdapter` — `IGridLayout` wrapping a `UnityEngine.GridLayout`.
 - `GridRaycaster` — `TryGetCell(Ray, out GridCoord)`.
 - `GridGizmoDrawer` — `MonoBehaviour`, editor-only gizmo visualization.
 
-## Demo
+## Samples
 
-`Samples~/Demo` combines both of this package's core use cases in one scene: left-click places/removes a
-2x1 building footprint (base-building), and right-click sends a unit there via A* (press Tab to compare
-4-directional vs. 8-directional/diagonal movement, XCOM-style) — the path routes around whatever you've
-built, and falls back to the nearest free cell (`FindNearestAvailable`) if you click an occupied one.
+- **Demo** — combines both of this package's core use cases in one scene: left-click places/removes a
+  2x1 building footprint (base-building), and right-click sends a unit there via A* (press Tab to compare
+  4-directional vs. 8-directional/diagonal movement, XCOM-style) — the path routes around whatever you've
+  built, and falls back to the nearest free cell (`FindNearestAvailable`) if you click an occupied one.
+- **Tilemap Integration** — `UnityGridAdapter` bridging this package's `Grid<bool>` occupancy data to a real
+  Unity Tilemap: clicking a tile paints the Tilemap and writes to the data grid at the exact same cell, with
+  no separate coordinate math.
+- **Cost-Weighted Terrain** — `Grid<TerrainType>` (Grass/Mud/Water) showing `GridPathfinder`'s `cost` delegate
+  actually changing route choice, not just walkable/blocked: nothing is impassable here, but the path visibly
+  bends around expensive terrain when a cheaper route exists.
+- **Layered Grid** — a single `Grid<bool>` with two independent layers: a cosmetic floor (never blocks
+  movement) and building occupancy (what `GridPathfinder`'s `layer` parameter targets). Demonstrates that
+  painting one layer never disturbs the other.
 
 ## Authorship
 

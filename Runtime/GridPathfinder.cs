@@ -7,8 +7,8 @@ namespace KidzDev.Unity.Grid
     public static class GridPathfinder
     {
         /// <summary>
-        /// Finds a path from <paramref name="start"/> to <paramref name="goal"/> on layer 0 of
-        /// <paramref name="grid"/>. Returns an empty (never null) list if <paramref name="start"/> equals
+        /// Finds a path from <paramref name="start"/> to <paramref name="goal"/> on <paramref name="layer"/>
+        /// (0 by default) of <paramref name="grid"/>. Returns an empty (never null) list if <paramref name="start"/> equals
         /// <paramref name="goal"/> or if no path exists — callers never need to guard against a null result.
         /// The returned path includes both <paramref name="start"/> and <paramref name="goal"/>.
         /// Synchronous and unbounded: an unreachable goal explores the entire reachable region before giving
@@ -28,7 +28,8 @@ namespace KidzDev.Unity.Grid
             GridCoord goal,
             Func<TCell, bool> isWalkable,
             Func<TCell, float> cost,
-            NeighborMode neighborMode = NeighborMode.Four)
+            NeighborMode neighborMode = NeighborMode.Four,
+            int layer = 0)
         {
             if (grid == null) throw new ArgumentNullException(nameof(grid));
             if (isWalkable == null) throw new ArgumentNullException(nameof(isWalkable));
@@ -65,7 +66,7 @@ namespace KidzDev.Unity.Grid
                 foreach (var neighbor in neighbors)
                 {
                     if (closed.Contains(neighbor)) continue;
-                    if (!grid.TryGet(neighbor, 0, out var neighborCell)) continue;
+                    if (!grid.TryGet(neighbor, layer, out var neighborCell)) continue;
                     if (!isWalkable(neighborCell)) continue;
 
                     var tentativeG = gScore[current] + cost(neighborCell);
