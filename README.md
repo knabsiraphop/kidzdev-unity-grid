@@ -99,6 +99,15 @@ IGridLayout layout = new UnityGridAdapter(_unityGridLayout);
 | Needs a scene object? | no | no | yes — wraps an existing `UnityEngine.GridLayout`/`Grid` |
 | Use when | 2D game, custom rendering | 3D ground-plane placement (builders, tactics) | you already render with Tilemap and want cells to line up with it |
 
+## Known limitations
+
+- `GridPathfinder.FindPath` is synchronous and unbounded: an unreachable goal explores the entire reachable
+  region before giving up, and the open-set scan is a linear scan per step rather than a binary heap. This is
+  fine at the grid sizes this package targets (validated up to a few hundred cells per side); a heap-backed
+  open set is a planned, purely internal future change if larger grids or many per-frame agents need it.
+- `cost` delegates passed to `FindPath` must return values >= 1 for the shortest-path guarantee to hold — the
+  built-in heuristics assume no cell costs less than one step.
+
 ## API
 
 - `GridCoord` — `X`, `Y`, arithmetic operators, `Neighbors4()`/`Neighbors8()`, `ManhattanDistance`/`ChebyshevDistance`.

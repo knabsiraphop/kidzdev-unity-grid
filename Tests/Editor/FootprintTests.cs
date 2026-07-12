@@ -7,6 +7,16 @@ namespace KidzDev.Unity.Grid.Tests.Editor
     public class FootprintTests
     {
         [Test]
+        public void Default_BehavesAsSingle()
+        {
+            var footprint = default(Footprint);
+
+            Assert.AreEqual(1, footprint.Offsets.Count);
+            Assert.AreEqual(GridCoord.Zero, footprint.Offsets[0]);
+            CollectionAssert.AreEqual(new[] { new GridCoord(3, 4) }, footprint.GetCells(new GridCoord(3, 4)).ToList());
+        }
+
+        [Test]
         public void Single_HasOneOffsetAtZero()
         {
             var footprint = Footprint.Single();

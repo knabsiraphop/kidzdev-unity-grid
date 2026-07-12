@@ -3,18 +3,27 @@ using System.Collections.Generic;
 
 namespace KidzDev.Unity.Grid
 {
-    /// <summary>A multi-cell occupancy shape, expressed as offsets relative to a placement origin.</summary>
+    /// <summary>
+    /// A multi-cell occupancy shape, expressed as offsets relative to a placement origin.
+    /// <c>default(Footprint)</c> behaves the same as <see cref="Single"/> — a struct's default is always
+    /// reachable (an unassigned field, <c>= default</c>), so it's treated as a real single-cell footprint
+    /// rather than left to throw on first use.
+    /// </summary>
     public readonly struct Footprint
     {
-        public IReadOnlyList<GridCoord> Offsets { get; }
+        private static readonly GridCoord[] SingleCellOffsets = { GridCoord.Zero };
+
+        private readonly GridCoord[] _offsets;
+
+        public IReadOnlyList<GridCoord> Offsets => _offsets ?? SingleCellOffsets;
 
         private Footprint(GridCoord[] offsets)
         {
-            Offsets = offsets;
+            _offsets = offsets;
         }
 
         /// <summary>A single-cell footprint occupying only the origin.</summary>
-        public static Footprint Single() => new Footprint(new[] { GridCoord.Zero });
+        public static Footprint Single() => new Footprint(SingleCellOffsets);
 
         /// <summary>A w x h rectangular footprint anchored at (0, 0).</summary>
         public static Footprint Rect(int width, int height)

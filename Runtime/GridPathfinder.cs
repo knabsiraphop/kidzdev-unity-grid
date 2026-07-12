@@ -11,9 +11,17 @@ namespace KidzDev.Unity.Grid
         /// <paramref name="grid"/>. Returns an empty (never null) list if <paramref name="start"/> equals
         /// <paramref name="goal"/> or if no path exists — callers never need to guard against a null result.
         /// The returned path includes both <paramref name="start"/> and <paramref name="goal"/>.
+        /// Synchronous and unbounded: an unreachable goal explores the entire reachable region before giving
+        /// up, and the open-set scan is O(n) per step (fine at the grid sizes this package targets; avoid
+        /// calling this every frame for many agents on very large grids).
         /// </summary>
         /// <param name="isWalkable">Whether a cell can be entered.</param>
-        /// <param name="cost">The cost of stepping into a given cell (not an edge weight).</param>
+        /// <param name="cost">
+        /// The cost of stepping into a given cell (not an edge weight). Must return values &gt;= 1 for the
+        /// shortest-path guarantee to hold — the Manhattan/Chebyshev heuristics assume no cell costs less
+        /// than one step. Smaller or negative values still terminate (the closed set never reopens a node)
+        /// but can yield a valid, non-shortest path.
+        /// </param>
         public static IReadOnlyList<GridCoord> FindPath<TCell>(
             Grid<TCell> grid,
             GridCoord start,

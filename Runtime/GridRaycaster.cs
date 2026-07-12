@@ -15,12 +15,20 @@ namespace KidzDev.Unity.Grid
             _plane = plane;
         }
 
-        /// <summary>Convenience overload for the common XY-plane case.</summary>
+        /// <summary>
+        /// Convenience overload for the common XY-plane case. The plane is captured from <paramref name="layout"/>'s
+        /// <c>Origin</c> at construction time — if you move the layout's origin afterward, construct a new
+        /// <see cref="GridRaycaster"/> rather than expecting this instance to track the change.
+        /// </summary>
         public GridRaycaster(GridLayout2D layout) : this(layout, new Plane(Vector3.forward, layout.Origin))
         {
         }
 
-        /// <summary>Convenience overload for the common XZ ground-plane case.</summary>
+        /// <summary>
+        /// Convenience overload for the common XZ ground-plane case. The plane is captured from <paramref name="layout"/>'s
+        /// <c>Origin</c> at construction time — if you move the layout's origin afterward, construct a new
+        /// <see cref="GridRaycaster"/> rather than expecting this instance to track the change.
+        /// </summary>
         public GridRaycaster(GridLayout3D layout) : this(layout, new Plane(Vector3.up, layout.Origin))
         {
         }

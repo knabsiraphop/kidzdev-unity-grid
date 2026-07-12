@@ -15,6 +15,9 @@ namespace KidzDev.Unity.Grid
 
         public GridCoord WorldToCell(Vector3 world)
         {
+            if (CellSize.x == 0f || CellSize.y == 0f)
+                throw new InvalidOperationException("GridLayout3D.CellSize components must be non-zero.");
+
             var x = Mathf.FloorToInt((world.x - Origin.x) / CellSize.x);
             var z = Mathf.FloorToInt((world.z - Origin.z) / CellSize.y);
             return new GridCoord(x, z);

@@ -90,6 +90,8 @@ namespace KidzDev.Unity.Grid
         /// <summary>
         /// Writes <paramref name="cellFactory"/>'s result into every cell the footprint occupies. Callers must
         /// call <see cref="CanPlace"/> first — this method does not re-check and will throw on out-of-bounds cells.
+        /// Not transactional: if it throws partway through (e.g. the footprint wasn't bounds-checked first),
+        /// cells already written before the throw are left in their new state — there is no rollback.
         /// </summary>
         public void Place(GridCoord origin, Footprint footprint, Func<GridCoord, TCell> cellFactory, int layer = 0)
         {

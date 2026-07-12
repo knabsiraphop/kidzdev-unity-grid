@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -32,6 +33,14 @@ namespace KidzDev.Unity.Grid.Tests.Editor
             var layout = new GridLayout2D { CellSize = Vector2.one, Origin = new Vector3(10f, 10f, 0f) };
 
             Assert.AreEqual(new GridCoord(0, 0), layout.WorldToCell(new Vector3(10.5f, 10.5f, 0f)));
+        }
+
+        [Test]
+        public void GridLayout2D_ZeroCellSizeComponent_Throws()
+        {
+            var layout = new GridLayout2D { CellSize = new Vector2(1f, 0f), Origin = Vector3.zero };
+
+            Assert.Throws<InvalidOperationException>(() => layout.WorldToCell(Vector3.zero));
         }
 
         [Test]
@@ -71,6 +80,14 @@ namespace KidzDev.Unity.Grid.Tests.Editor
             Assert.AreEqual(
                 layout.WorldToCell(new Vector3(1.5f, 0f, 1.5f)),
                 layout.WorldToCell(new Vector3(1.5f, 99f, 1.5f)));
+        }
+
+        [Test]
+        public void GridLayout3D_ZeroCellSizeComponent_Throws()
+        {
+            var layout = new GridLayout3D { CellSize = new Vector2(0f, 1f), Origin = Vector3.zero };
+
+            Assert.Throws<InvalidOperationException>(() => layout.WorldToCell(Vector3.zero));
         }
 
         [Test]

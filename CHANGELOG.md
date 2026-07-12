@@ -28,3 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GridRaycaster`: camera ray to grid cell via plane intersection, no `Physics` dependency.
 - `GridGizmoDrawer`: editor gizmo visualization of grid lines and per-cell color overlays.
 - `Samples~/Demo`: click-to-place footprints, A* path preview, and live occupancy overlay.
+
+### Fixed
+- `default(Footprint)` (an unassigned field, or `= default`) no longer throws a `NullReferenceException` on
+  first use — it now behaves the same as `Footprint.Single()`, since a struct's default is always reachable.
+- `GridLayout2D`/`GridLayout3D.WorldToCell` now throw a clear `InvalidOperationException` if `CellSize` has a
+  zero component, instead of silently producing `int.MinValue` coordinates that make every cell lookup fail
+  with no indication why.
