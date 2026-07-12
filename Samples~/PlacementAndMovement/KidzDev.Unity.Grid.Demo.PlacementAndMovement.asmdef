@@ -1,6 +1,6 @@
 {
-  "name": "KidzDev.Unity.Grid.Demo",
-  "rootNamespace": "KidzDev.Unity.Grid.Demo",
+  "name": "KidzDev.Unity.Grid.Demo.PlacementAndMovement",
+  "rootNamespace": "KidzDev.Unity.Grid.Demo.PlacementAndMovement",
   "references": [
     "KidzDev.Unity.Grid",
     "Unity.InputSystem"

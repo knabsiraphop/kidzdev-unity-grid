@@ -223,7 +223,7 @@ GameObject:
   - component: {fileID: 2048953033}
   - component: {fileID: 2048953032}
   m_Layer: 0
-  m_Name: GridDemo
+  m_Name: PlacementAndMovementDemo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

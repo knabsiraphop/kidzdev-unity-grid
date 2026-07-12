@@ -128,7 +128,7 @@ IGridLayout layout = new UnityGridAdapter(_unityGridLayout);
 
 ## Samples
 
-- **Demo** — combines both of this package's core use cases in one scene: left-click places/removes a
+- **Placement And Movement** — combines both of this package's core use cases in one scene: left-click places/removes a
   2x1 building footprint (base-building), and right-click sends a unit there via A* (press Tab to compare
   4-directional vs. 8-directional/diagonal movement, XCOM-style) — the path routes around whatever you've
   built, and falls back to the nearest free cell (`FindNearestAvailable`) if you click an occupied one.

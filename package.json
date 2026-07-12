@@ -9,9 +9,9 @@
   },
   "samples": [
     {
-      "displayName": "Demo",
+      "displayName": "Placement And Movement",
       "description": "Combines both core use cases: left-click to place/remove 2x1 buildings, right-click to send a unit there via A* (Tab toggles 4-way/8-way movement) — routing around whatever you've built, with a FindNearestAvailable fallback when the target cell is occupied.",
-      "path": "Samples~/Demo"
+      "path": "Samples~/PlacementAndMovement"
     },
     {
       "displayName": "Tilemap Integration",

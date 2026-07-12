@@ -3,7 +3,7 @@ using KidzDev.Unity.Grid;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace KidzDev.Unity.Grid.Demo
+namespace KidzDev.Unity.Grid.Demo.PlacementAndMovement
 {
     /// <summary>
     /// Interactive demo combining both of this package's core use cases in one scene: base-building
@@ -12,7 +12,7 @@ namespace KidzDev.Unity.Grid.Demo
     /// 8-directional/diagonal movement). If you click a cell that's occupied, the unit walks to the nearest
     /// free cell instead (<see cref="Grid{TCell}.FindNearestAvailable"/>).
     /// </summary>
-    public class GridDemoController : MonoBehaviour
+    public class PlacementAndMovementController : MonoBehaviour
     {
         private const float SecondsPerCell = 0.18f;
         private const int NearestAvailableSearchRadius = 6;
