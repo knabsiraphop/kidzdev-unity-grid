@@ -10,7 +10,7 @@
   "samples": [
     {
       "displayName": "Demo",
-      "description": "Click-to-place footprints on a grid, preview an A* path between two cells, and see the occupancy/path overlay drawn live.",
+      "description": "Combines both core use cases: left-click to place/remove 2x1 buildings, right-click to send a unit there via A* (Tab toggles 4-way/8-way movement) — routing around whatever you've built, with a FindNearestAvailable fallback when the target cell is occupied.",
       "path": "Samples~/Demo"
     }
   ]

@@ -78,7 +78,11 @@ Vector3 worldCenter = layout.CellCenterToWorld(cell);
 
 ```csharp
 var raycaster = new GridRaycaster(layout);
-if (raycaster.TryGetCell(Camera.main.ScreenPointToRay(Input.mousePosition), out var cell))
+
+// pointerScreenPosition comes from whichever input system your project uses — the legacy
+// Input.mousePosition, or UnityEngine.InputSystem.Mouse.current.position.ReadValue()
+var ray = Camera.main.ScreenPointToRay(pointerScreenPosition);
+if (raycaster.TryGetCell(ray, out var cell))
 {
     // ...
 }
@@ -121,6 +125,13 @@ IGridLayout layout = new UnityGridAdapter(_unityGridLayout);
 - `UnityGridAdapter` — `IGridLayout` wrapping a `UnityEngine.GridLayout`.
 - `GridRaycaster` — `TryGetCell(Ray, out GridCoord)`.
 - `GridGizmoDrawer` — `MonoBehaviour`, editor-only gizmo visualization.
+
+## Demo
+
+`Samples~/Demo` combines both of this package's core use cases in one scene: left-click places/removes a
+2x1 building footprint (base-building), and right-click sends a unit there via A* (press Tab to compare
+4-directional vs. 8-directional/diagonal movement, XCOM-style) — the path routes around whatever you've
+built, and falls back to the nearest free cell (`FindNearestAvailable`) if you click an occupied one.
 
 ## Authorship
 

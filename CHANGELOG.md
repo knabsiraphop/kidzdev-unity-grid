@@ -27,7 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `com.unity.2d.tilemap`.
 - `GridRaycaster`: camera ray to grid cell via plane intersection, no `Physics` dependency.
 - `GridGizmoDrawer`: editor gizmo visualization of grid lines and per-cell color overlays.
-- `Samples~/Demo`: click-to-place footprints, A* path preview, and live occupancy overlay.
+- `Samples~/Demo`: combines both core use cases in one scene — left-click places/removes a 2x1 building
+  footprint (base-building), right-click sends a unit there via A* (Tab toggles 4-directional/8-directional
+  movement), routing around buildings and falling back to the nearest free cell
+  (`FindNearestAvailable`) when the target cell is occupied.
 
 ### Fixed
 - `default(Footprint)` (an unassigned field, or `= default`) no longer throws a `NullReferenceException` on

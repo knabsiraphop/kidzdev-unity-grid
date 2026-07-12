@@ -6,12 +6,17 @@ using UnityEngine.InputSystem;
 namespace KidzDev.Unity.Grid.Demo
 {
     /// <summary>
-    /// Interactive demo: left-click places/removes a 2x1 building footprint; right-click moves the path
-    /// start. A* path preview from the path start to whatever cell the mouse currently hovers updates live,
-    /// routing around placed buildings.
+    /// Interactive demo combining both of this package's core use cases in one scene: base-building
+    /// (left-click places/removes a 2x1 footprint) and tactics-style unit movement (right-click sends the
+    /// unit there via A*, routing around whatever you've built — press Tab to compare 4-directional vs.
+    /// 8-directional/diagonal movement). If you click a cell that's occupied, the unit walks to the nearest
+    /// free cell instead (<see cref="Grid{TCell}.FindNearestAvailable"/>).
     /// </summary>
     public class GridDemoController : MonoBehaviour
     {
+        private const float SecondsPerCell = 0.18f;
+        private const int NearestAvailableSearchRadius = 6;
+
         [SerializeField] private int _width = 10;
         [SerializeField] private int _height = 10;
         [SerializeField] private float _cellSize = 1f;
@@ -20,14 +25,22 @@ namespace KidzDev.Unity.Grid.Demo
         private GridLayout3D _layout;
         private GridRaycaster _raycaster;
         private Footprint _footprint;
-        private GridCoord _pathStart;
+        private NeighborMode _neighborMode = NeighborMode.Four;
+
+        private GridCoord _unitCell;
+        private IReadOnlyList<GridCoord> _movePath;
+        private int _moveTargetIndex;
+        private float _moveT;
+        private bool IsMoving => _movePath != null && _moveTargetIndex < _movePath.Count;
+
         private IReadOnlyList<GridCoord> _previewPath = System.Array.Empty<GridCoord>();
         private GridCoord? _hoveredCell;
+        private string _statusMessage = "";
 
         private readonly Dictionary<GridCoord, GameObject> _buildingCubes = new Dictionary<GridCoord, GameObject>();
         private readonly List<GameObject> _pathMarkers = new List<GameObject>();
         private GameObject _hoverMarker;
-        private GameObject _startMarker;
+        private GameObject _unitMarker;
 
         private void Awake()
         {
@@ -35,13 +48,12 @@ namespace KidzDev.Unity.Grid.Demo
             _layout = new GridLayout3D { CellSize = new Vector2(_cellSize, _cellSize), Origin = Vector3.zero };
             _raycaster = new GridRaycaster(_layout);
             _footprint = Footprint.Rect(2, 1);
-            _pathStart = GridCoord.Zero;
+            _unitCell = new GridCoord(_width / 2, _height / 2);
 
             BuildGround();
             _hoverMarker = CreateMarker(Color.yellow, PrimitiveType.Cube, new Vector3(_cellSize * 0.9f, 0.05f, _cellSize * 0.9f));
-            _startMarker = CreateMarker(Color.blue, PrimitiveType.Sphere, Vector3.one * (_cellSize * 0.5f));
-
-            RefreshPathPreview();
+            _unitMarker = CreateMarker(Color.cyan, PrimitiveType.Capsule, Vector3.one * (_cellSize * 0.5f));
+            _unitMarker.transform.position = _layout.CellCenterToWorld(_unitCell) + Vector3.up * 0.5f;
         }
 
         private void BuildGround()
@@ -90,30 +102,36 @@ namespace KidzDev.Unity.Grid.Demo
         {
             var cam = Camera.main;
             var mouse = Mouse.current;
+            var keyboard = Keyboard.current;
             if (cam == null || mouse == null) return;
+
+            if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
+            {
+                _neighborMode = _neighborMode == NeighborMode.Four ? NeighborMode.Eight : NeighborMode.Four;
+                _statusMessage = $"Switched to {_neighborMode}-directional movement.";
+            }
 
             var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
             _hoveredCell = _raycaster.TryGetCell(ray, out var cell) && _grid.InBounds(cell) ? cell : (GridCoord?)null;
-
             UpdateHoverMarker();
 
             if (mouse.leftButton.wasPressedThisFrame && _hoveredCell.HasValue)
                 TogglePlacement(_hoveredCell.Value);
 
-            if (mouse.rightButton.wasPressedThisFrame && _hoveredCell.HasValue)
-            {
-                _pathStart = _hoveredCell.Value;
-                _startMarker.transform.position = _layout.CellCenterToWorld(_pathStart) + Vector3.up * 0.5f;
-            }
+            if (mouse.rightButton.wasPressedThisFrame && _hoveredCell.HasValue && !IsMoving)
+                BeginMoveTo(_hoveredCell.Value);
 
+            StepMovement();
             RefreshPathPreview();
         }
+
+        private bool IsOccupied(GridCoord coord) => _grid.TryGet(coord, 0, out var occupied) && occupied;
 
         private bool IsFootprintFullyOccupied(GridCoord origin)
         {
             foreach (var c in _footprint.GetCells(origin))
             {
-                if (!_grid.TryGet(c, 0, out var occupied) || !occupied)
+                if (!IsOccupied(c))
                     return false;
             }
 
@@ -122,15 +140,82 @@ namespace KidzDev.Unity.Grid.Demo
 
         private void TogglePlacement(GridCoord cell)
         {
+            foreach (var c in _footprint.GetCells(cell))
+            {
+                if (c == _unitCell)
+                {
+                    _statusMessage = "Can't build on the unit's current cell.";
+                    return;
+                }
+            }
+
             if (_grid.CanPlace(cell, _footprint, isFree: occupied => !occupied))
             {
                 _grid.Place(cell, _footprint, _ => true);
                 SpawnBuildingCubes(cell);
+                _statusMessage = "Placed a building.";
             }
             else if (IsFootprintFullyOccupied(cell))
             {
                 _grid.Remove(cell, _footprint, false);
                 RemoveBuildingCubes(cell);
+                _statusMessage = "Removed a building.";
+            }
+        }
+
+        private void BeginMoveTo(GridCoord destination)
+        {
+            if (IsOccupied(destination))
+            {
+                var nearest = _grid.FindNearestAvailable(destination, isAvailable: occupied => !occupied, NearestAvailableSearchRadius);
+                if (!nearest.HasValue)
+                {
+                    _statusMessage = "That's occupied, and nothing free nearby either — can't move there.";
+                    return;
+                }
+
+                _statusMessage = $"{destination} is occupied — moving to the nearest free cell, {nearest.Value}, instead.";
+                destination = nearest.Value;
+            }
+            else
+            {
+                _statusMessage = $"Moving to {destination}.";
+            }
+
+            var path = GridPathfinder.FindPath(
+                _grid, _unitCell, destination,
+                isWalkable: occupied => !occupied,
+                cost: _ => 1f,
+                neighborMode: _neighborMode);
+
+            if (path.Count == 0 && _unitCell != destination)
+            {
+                _statusMessage = $"No path to {destination} — it's cut off by buildings.";
+                return;
+            }
+
+            _movePath = path;
+            _moveTargetIndex = 1; // path[0] is the unit's current cell; step toward path[1] onward.
+            _moveT = 0f;
+        }
+
+        private void StepMovement()
+        {
+            if (!IsMoving) return;
+
+            _moveT += Time.deltaTime / SecondsPerCell;
+            var from = _layout.CellCenterToWorld(_movePath[_moveTargetIndex - 1]) + Vector3.up * 0.5f;
+            var to = _layout.CellCenterToWorld(_movePath[_moveTargetIndex]) + Vector3.up * 0.5f;
+            _unitMarker.transform.position = Vector3.Lerp(from, to, Mathf.Clamp01(_moveT));
+
+            if (_moveT >= 1f)
+            {
+                _unitCell = _movePath[_moveTargetIndex];
+                _moveTargetIndex++;
+                _moveT = 0f;
+
+                if (_moveTargetIndex >= _movePath.Count)
+                    _movePath = null;
             }
         }
 
@@ -173,19 +258,17 @@ namespace KidzDev.Unity.Grid.Demo
                 Object.Destroy(marker);
             _pathMarkers.Clear();
 
-            if (!_hoveredCell.HasValue)
+            if (IsMoving || !_hoveredCell.HasValue)
             {
                 _previewPath = System.Array.Empty<GridCoord>();
                 return;
             }
 
             _previewPath = GridPathfinder.FindPath(
-                _grid,
-                _pathStart,
-                _hoveredCell.Value,
+                _grid, _unitCell, _hoveredCell.Value,
                 isWalkable: occupied => !occupied,
                 cost: _ => 1f,
-                neighborMode: NeighborMode.Four);
+                neighborMode: _neighborMode);
 
             foreach (var c in _previewPath)
             {
@@ -202,10 +285,13 @@ namespace KidzDev.Unity.Grid.Demo
 
         private void OnGUI()
         {
-            GUI.Label(new Rect(10, 10, 500, 80),
+            GUI.Label(new Rect(10, 10, 620, 130),
                 "Left-click: place/remove a 2x1 building (red).\n" +
-                "Right-click: move the path start (blue).\n" +
-                "Green spheres: live A* path preview from start to your cursor, routing around buildings.");
+                "Right-click: send the unit (cyan) there — A* pathfinding routes around buildings.\n" +
+                "  Clicking an occupied cell sends it to the nearest free cell instead (FindNearestAvailable).\n" +
+                "Tab: toggle 4-directional / 8-directional movement (compare orthogonal-only vs. diagonal, XCOM-style).\n" +
+                "Green spheres: live path preview from the unit to your cursor.\n\n" +
+                $"Unit cell: {_unitCell}   Movement: {_neighborMode}-directional   {_statusMessage}");
         }
     }
 }
